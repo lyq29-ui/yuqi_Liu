@@ -17,6 +17,9 @@
       --bg: #06101a;
       --ink: #e6f0f5;
       --dim: #8fa8b6;
+    }
+
+    * {
       box-sizing: border-box;
     }
 
@@ -26,102 +29,18 @@
       background: var(--bg);
       color: var(--ink);
       font-family: Georgia, "Times New Roman", serif;
-      overflow: hidden;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .tag {
-      position: fixed;
-      left: 20px;
-      top: calc(env(safe-area-inset-top, 0px) + 16px);
-      font-size: 15px;
-      font-style: italic;
-      color: var(--dim);
-      pointer-events: none;
-    }
-
-    #bar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: center;
-      padding: 0 12px;
-    }
-
-    #bar button {
-      font: inherit;
-      font-size: 14px;
-      color: var(--ink);
-      background: rgba(230, 240, 245, .08);
-      border: 0.5px solid rgba(230, 240, 245, .28);
-      border-radius: 6px;
-      padding: 9px 13px;
-      cursor: pointer;
-      touch-action: none;
-    }
-
-    #bar button b {
-      font-weight: 400;
-      color: var(--dim);
-      margin-right: 6px;
-    }
-
-    #bar button.on {
-      background: rgba(230, 240, 245, .24);
-    }
-
-    #mute {
-      position: fixed;
-      right: 16px;
-      top: calc(env(safe-area-inset-top, 0px) + 12px);
-      font: inherit;
-      font-size: 13px;
-      color: var(--ink);
-      background: rgba(230, 240, 245, .08);
-      border: 0.5px solid rgba(230, 240, 245, .28);
-      border-radius: 6px;
-      padding: 6px 11px;
-      cursor: pointer;
-    }
-
-    #hint {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-      text-align: center;
-      font-size: 13px;
-      color: var(--dim);
-      pointer-events: none;
     }
 
     #ov {
-      position: fixed;
-      inset: 0;
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(6, 16, 26, .9);
-      padding: env(safe-area-inset-top, 0px)
-               24px
-               env(safe-area-inset-bottom, 0px);
+      background: rgba(6, 16, 26, 0.9);
+      padding: 24px;
     }
 
-    #ov div {
+    .intro {
       max-width: 380px;
       text-align: center;
     }
@@ -139,43 +58,29 @@
       font-size: 17px;
     }
 
-    #go {
+    .buttons {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .buttons a {
       font: inherit;
       font-size: 17px;
       color: var(--bg);
       background: var(--ink);
       border: 0;
-      padding: 12px 30px;
+      padding: 12px 24px;
       border-radius: 2px;
       cursor: pointer;
+      text-decoration: none;
     }
 
-    button:focus-visible {
+    .buttons a:focus-visible {
       outline: 2px solid #6fc9e8;
       outline-offset: 3px;
     }
-
-    #connectArduino {
-  position: fixed;
-  top: 50px;
-  right: 16px;
-  padding: 8px 14px;
-  background: rgba(230, 240, 245, 0.08);
-  color: white;
-  border: 1px solid #8fa8b6;
-  border-radius: 6px;
-  cursor: pointer;
-  z-index: 10;
-}
-
-#sensorData {
-  position: fixed;
-  top: 90px;
-  right: 16px;
-  color: #8fa8b6;
-  font-size: 13px;
-  z-index: 10;
-}
 
   </style>
 
@@ -183,52 +88,37 @@
 
 <body>
 
-  <canvas id="c"></canvas>
-
-  <div class="tag">
-    Water, pressed
-  </div>
-
-  <button id="mute">
-  <button id="connectArduino">
-  Connect Arduino
- </button>
-
-<div id="sensorData">0 | 0 | 0</div>
-    Sound on
-  </button>
-
-  <div id="hint">
-    Letter and number keys dent the picture where
-    they sit on your keyboard. Hold to press deeper,
-    release to spring back. Space is a big dent.
-  </div>
-
   <div id="ov">
 
-    <div>
+    <div class="intro">
 
       <h1>Water, pressed</h1>
 
       <p>
         A short video of the river, turned into dots.
-        Use a keyboard. Each letter and number key
-        presses a dent into the river at the spot
-        where it sits on your keyboard. Hold it deeper,
-        let go, and watch it slowly spring back.
-        Soft sounds answer each move.
+        Each letter and number key presses a dent into
+        the river at the spot where it sits on your keyboard.
+        You can also press the physical device to interact
+        with the water. Hold it deeper, let go, and watch
+        it slowly spring back. Soft sounds answer each move.
         Headphones are nicer.
       </p>
 
-      <button id="go">
-        Begin
-      </button>
+      <div class="buttons">
+
+        <a href="./keyboard.html">
+          Use Keyboard
+        </a>
+
+        <a href="./device.html">
+          Use Device
+        </a>
+
+      </div>
 
     </div>
 
   </div>
-
-  <script src="sketch.js"></script>
 
 </body>
 

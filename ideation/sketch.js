@@ -19,7 +19,7 @@ let GW = 128;
 let GH = 75;
 let N = 0;
 
-// 背景颜色 RGB(6, 16, 26)
+// 背景颜色
 const BG = (255 << 24)
          | (26 << 16)
          | (16 << 8)
@@ -79,7 +79,6 @@ video.style.cssText =
 
 document.body.appendChild(video);
 
-// 视频文件路径
 video.src = "bridge.mp4";
 
 
@@ -99,7 +98,6 @@ function layout() {
 
   buf32 = new Uint32Array(img.data.buffer);
 
-  // 视频宽高比
   const asp =
     (video.videoWidth || 384) /
     (video.videoHeight || 224);
@@ -195,7 +193,7 @@ function layout() {
     }
   }
 
-  // 计算粒子的初始位置和边缘扩散
+  // 粒子的初始位置和边缘扩散
   for (let i = 0; i < N; i++) {
 
     HX[i] = ox + (i % GW + 0.5) * cell;
@@ -240,8 +238,17 @@ let master = null;
 let nbuf = null;
 let muted = false;
 
+// 加载按压音频
+let pressBuffer = null;
 
-// 初始化背景音
+// 按压音效音量
+let pressVolume = 0.7;
+
+// 记录正在播放的按压音效
+let playingSounds = [];
+
+
+// 初始化声音系统
 function initAudio() {
 
   if (ac) return;
@@ -253,9 +260,39 @@ function initAudio() {
 
   master = ac.createGain();
 
-  master.gain.value = 0.7;
+  master.gain.value = muted ? 0 : 0.7;
 
   master.connect(ac.destination);
+
+  // 加载 press.mp3
+  fetch("press.mp3")
+    .then(response => {
+
+      if (!response.ok) {
+        throw new Error("Cannot load press.mp3");
+      }
+
+      return response.arrayBuffer();
+
+    })
+    .then(data => ac.decodeAudioData(data))
+    .then(buffer => {
+
+      pressBuffer = buffer;
+
+      console.log("press.mp3 loaded");
+
+    })
+    .catch(error => {
+
+      console.log("Audio loading error:", error);
+
+    });
+
+
+  // ==============================
+  // 保留原来的环境背景音
+  // ==============================
 
   const n = ac.sampleRate * 2;
 
@@ -288,7 +325,7 @@ function initAudio() {
 
   g.gain.value = 0.05;
 
-  // 模拟环境声音的起伏
+  // 环境声音的起伏
   const lfo = ac.createOscillator();
 
   lfo.frequency.value = 0.13;
@@ -309,230 +346,247 @@ function initAudio() {
 }
 
 
-// 生成音调
-function tone(f0, f1, d, g, when, type) {
+// ================================
+// 播放按压音效 press.mp3
+// ================================
 
-  if (!ac) return;
-
-  const t = ac.currentTime + (when || 0);
-
-  const o = ac.createOscillator();
-  const gn = ac.createGain();
-
-  o.type = type || 'sine';
-
-  o.frequency.setValueAtTime(f0, t);
-
-  o.frequency.exponentialRampToValueAtTime(
-    f1, t + d
-  );
-
-  gn.gain.setValueAtTime(0, t);
-
-  gn.gain.linearRampToValueAtTime(
-    g, t + 0.012
-  );
-
-  gn.gain.exponentialRampToValueAtTime(
-    0.0001, t + d
-  );
-
-  o.connect(gn);
-  gn.connect(master);
-
-  o.start(t);
-  o.stop(t + d + 0.05);
-}
-
-
-// 生成柔软的水体挤压声
-function puff(d, type, f0, f1, g) {
-
-  if (!ac) return;
-
-  const t = ac.currentTime;
-
-  const s = ac.createBufferSource();
-
-  s.buffer = nbuf;
-
-  const f = ac.createBiquadFilter();
-
-  f.type = type;
-
-  f.frequency.setValueAtTime(f0, t);
-
-  f.frequency.exponentialRampToValueAtTime(
-    f1, t + d
-  );
-
-  const gn = ac.createGain();
-
-  gn.gain.setValueAtTime(0, t);
-
-  gn.gain.linearRampToValueAtTime(
-    g, t + d * 0.3
-  );
-
-  gn.gain.exponentialRampToValueAtTime(
-    0.0001, t + d
-  );
-
-  s.connect(f);
-  f.connect(gn);
-  gn.connect(master);
-
-  s.start(t);
-  s.stop(t + d + 0.05);
-}
-
-
-// 按压音效
 const sqSound = f => {
 
-  puff(0.3, 'lowpass', 1000, 240, 0.14);
+  if (muted) return;
 
-  tone(f, f * 0.5, 0.35, 0.1);
+  if (!ac || !pressBuffer) return;
+
+  const sound = ac.createBufferSource();
+
+  sound.buffer = pressBuffer;
+
+  const gain = ac.createGain();
+
+  gain.gain.value = pressVolume;
+
+  sound.connect(gain);
+  gain.connect(master);
+
+  // 记录正在播放的音频
+  playingSounds.push(sound);
+
+  // 播放结束后清理
+  sound.onended = function () {
+
+    let index = playingSounds.indexOf(sound);
+
+    if (index !== -1) {
+
+      playingSounds.splice(index, 1);
+    }
+
+    sound.disconnect();
+    gain.disconnect();
+  };
+
+  // 每次按压从头播放
+  sound.start(0);
 };
 
 
-// 回弹音效
+// ================================
+// 松手时不再生成音调
+// ================================
+
 const popSound = f => {
 
-  tone(f * 1.1, f * 1.6, 0.45, 0.06);
+  // 不播放任何新的音效
+
 };
 
 
 // ================================
-// 6. 键盘位置映射
+// 停止所有正在播放的按压音效
 // ================================
+
+function stopPressSounds() {
+
+  let sounds = playingSounds.slice();
+
+  for (let i = 0; i < sounds.length; i++) {
+
+    try {
+
+      sounds[i].stop();
+
+    } catch (error) {
+
+      console.log(error);
+    }
+  }
+
+  playingSounds = [];
+}
+
+
+// ================================
+// 6. 交互模式
+// ================================
+
+// MODE 由 HTML 决定
+// keyboard.html: MODE = "keyboard"
+// device.html: MODE = "device"
 
 const presses = new Map();
 
 
-// =================================
-// Arduino 串口通信
-// =================================
+// ================================
+// 7. Arduino 串口通信
+// ================================
 
 let port;
 let reader;
 let serialBuffer = "";
 
-let sensorValues = [0, 0, 0];
+// 四个传感器
+let sensorValues = [0, 0, 0, 0];
 
-// 三个传感器对应的屏幕位置
-let sensorX = [0.25, 0.5, 0.75];
-let sensorY = [0.5, 0.5, 0.5];
+// 四个传感器对应的画面位置
+let sensorX = [0.2, 0.4, 0.6, 0.8];
+let sensorY = [0.5, 0.5, 0.5, 0.5];
 
 // 压力校准参数
-let minPressure = [20, 20, 20];
-let maxPressure = [800, 800, 800];
+let minPressure = [20, 20, 20, 20];
+let maxPressure = [800, 800, 800, 800];
 
 let connectButton =
   document.getElementById("connectArduino");
 
-connectButton.onclick = async function () {
 
-  if (!("serial" in navigator)) {
-    alert("Please use Chrome or Edge.");
-    return;
-  }
+// 只有设备模式才启用 Arduino 连接
 
-  connectButton.disabled = true;
+if (MODE === "device" && connectButton) {
 
-  try {
+  connectButton.onclick = async function () {
 
-    port = await navigator.serial.requestPort();
+    if (!("serial" in navigator)) {
 
-    await port.open({
-      baudRate: 115200
-    });
+      alert("Please use Chrome or Edge.");
 
-    connectButton.textContent = "Arduino Connected";
+      return;
+    }
 
-    reader = port.readable.getReader();
+    connectButton.disabled = true;
 
-    let decoder = new TextDecoder();
+    try {
 
-    while (true) {
+      port = await navigator.serial.requestPort();
 
-      let { value, done } = await reader.read();
-
-      if (done) {
-        break;
-      }
-
-      serialBuffer += decoder.decode(value, {
-        stream: true
+      await port.open({
+        baudRate: 115200
       });
 
-      let lines = serialBuffer.split("\n");
+      serialBuffer = "";
 
-      serialBuffer = lines.pop();
+      connectButton.textContent =
+        "Arduino Connected";
 
-      for (let i = 0; i < lines.length; i++) {
+      reader = port.readable.getReader();
 
-        let data = lines[i].trim().split(",");
+      let decoder = new TextDecoder();
 
-        if (data.length === 3) {
+      while (true) {
 
-          let numbers = data.map(Number);
+        let { value, done } = await reader.read();
 
-          if (numbers.every(Number.isFinite)) {
+        if (done) {
 
-            sensorValues[0] = numbers[0];
-            sensorValues[1] = numbers[1];
-            sensorValues[2] = numbers[2];
+          break;
+        }
 
-            document.getElementById(
-              "sensorData"
-            ).textContent = sensorValues.join(" | ");
+        serialBuffer += decoder.decode(value, {
+          stream: true
+        });
 
-            updateSensors();
+        let lines = serialBuffer.split("\n");
 
+        serialBuffer = lines.pop();
+
+        for (let i = 0; i < lines.length; i++) {
+
+          let data = lines[i].trim().split(",");
+
+          // 接收四个传感器的数据
+          if (data.length === 4) {
+
+            let numbers = data.map(Number);
+
+            if (numbers.every(Number.isFinite)) {
+
+              sensorValues[0] = numbers[0];
+              sensorValues[1] = numbers[1];
+              sensorValues[2] = numbers[2];
+              sensorValues[3] = numbers[3];
+
+              document.getElementById(
+                "sensorData"
+              ).textContent = sensorValues.join(" | ");
+
+              updateSensors();
+
+            }
           }
         }
       }
-    }
 
-  } catch (error) {
+    } catch (error) {
 
-    console.log(error);
+      console.log(error);
 
-  } finally {
+    } finally {
 
-    if (reader) {
-      reader.releaseLock();
-      reader = null;
-    }
+      if (reader) {
 
-    if (port) {
-      try {
-        await port.close();
-      } catch (error) {
-        console.log(error);
+        reader.releaseLock();
+        reader = null;
       }
-      port = null;
+
+      if (port) {
+
+        try {
+
+          await port.close();
+
+        } catch (error) {
+
+          console.log(error);
+        }
+
+        port = null;
+      }
+
+      // 断开连接后释放所有实体按压
+      sensorValues = [0, 0, 0, 0];
+
+      updateSensors();
+
+      document.getElementById(
+        "sensorData"
+      ).textContent = sensorValues.join(" | ");
+
+      connectButton.textContent = "Connect Arduino";
+
+      connectButton.disabled = false;
     }
-
-    // 断开连接后释放所有实体按压
-    sensorValues = [0, 0, 0];
-    updateSensors();
-
-    connectButton.textContent = "Connect Arduino";
-    connectButton.disabled = false;
-
-  }
-};
+  };
+}
 
 
-// =================================
-// 压力数据控制粒子
-// =================================
+// ================================
+// 8. 压力数据控制粒子
+// ================================
 
 function updateSensors() {
 
-  for (let i = 0; i < 3; i++) {
+  // 只有设备模式才能使用传感器
+  if (MODE !== "device") return;
+
+  for (let i = 0; i < 4; i++) {
 
     let pressure = sensorValues[i];
 
@@ -551,11 +605,10 @@ function updateSensors() {
 
     if (strength > 0) {
 
-      // 第一次按下时播放声音
+      // 第一次按下时播放 press.mp3
       if (!q || !q.down) {
 
         sqSound(130 + sensorX[i] * 170);
-
       }
 
       presses.set(id, {
@@ -591,6 +644,10 @@ function updateSensors() {
   }
 }
 
+
+// ================================
+// 9. 键盘位置映射
+// ================================
 
 const KM = {};
 
@@ -640,7 +697,9 @@ const KM = {};
   codes.forEach((c, i) => {
 
     KM[c] = {
+
       x: 0.1 + 0.8 * ((i + off) / 9.5),
+
       y: y
     };
   });
@@ -649,77 +708,85 @@ const KM = {};
 
 // 空格对应画面中央
 KM.Space = {
+
   x: 0.5,
+
   y: 0.5,
+
   rm: 1.7
 };
 
 
 // ================================
-// 7. 键盘按压交互
+// 10. 键盘按压交互
 // ================================
 
-addEventListener('keydown', e => {
+// 只有键盘模式才启用键盘事件
 
-  const m = KM[e.code];
+if (MODE === "keyboard") {
 
-  if (!m) return;
+  addEventListener('keydown', e => {
 
-  e.preventDefault();
+    const m = KM[e.code];
 
-  // 防止长按重复触发
-  if (e.repeat) return;
+    if (!m) return;
 
-  const q = presses.get(e.code);
+    e.preventDefault();
 
-  presses.set(e.code, {
+    // 防止长按重复触发
+    if (e.repeat) return;
 
-    x: ox + m.x * GW * cell,
+    const q = presses.get(e.code);
 
-    y: oy + m.y * GH * cell,
+    presses.set(e.code, {
 
-    rm: m.rm || 1,
+      x: ox + m.x * GW * cell,
 
-    p: q ? q.p : 0,
+      y: oy + m.y * GH * cell,
 
-    pv: q ? q.pv : 0,
+      rm: m.rm || 1,
 
-    down: true
+      p: q ? q.p : 0,
 
+      pv: q ? q.pv : 0,
+
+      down: true
+
+    });
+
+    // 播放 press.mp3
+    sqSound(130 + m.x * 170);
   });
 
-  // 播放按压声音
-  sqSound(130 + m.x * 170);
-});
 
+  // 松开按键
+  addEventListener('keyup', e => {
 
-// 松开按键
-addEventListener('keyup', e => {
+    const q = presses.get(e.code);
 
-  const q = presses.get(e.code);
+    if (q && q.down) {
 
-  if (q && q.down) {
+      q.down = false;
 
-    q.down = false;
-
-    // 播放回弹声音
-    popSound(130 + KM[e.code].x * 170);
-  }
-});
-
-
-// 防止切换窗口后按键卡住
-addEventListener('blur', () => {
-
-  presses.forEach(q => {
-
-    q.down = false;
+      popSound(130 + KM[e.code].x * 170);
+    }
   });
-});
+
+
+  // 防止切换窗口后按键卡住
+  addEventListener('blur', () => {
+
+    presses.forEach(q => {
+
+      q.down = false;
+    });
+  });
+
+}
 
 
 // ================================
-// 8. 界面按钮
+// 11. 界面按钮
 // ================================
 
 // 静音按钮
@@ -730,6 +797,12 @@ document.getElementById('mute').onclick = function () {
   if (master) {
 
     master.gain.value = muted ? 0 : 0.7;
+  }
+
+  // 静音时停止正在播放的按压音效
+  if (muted) {
+
+    stopPressSounds();
   }
 
   this.textContent = muted
@@ -754,7 +827,7 @@ video.play().catch(() => {});
 
 
 // ================================
-// 9. 动画主循环
+// 12. 动画主循环
 // ================================
 
 let last = performance.now();
@@ -824,13 +897,12 @@ function frame(now) {
   for (const [id, q] of presses) {
 
     const tgt = q.down
-  ? (q.strength ?? 1)
-  : 0;
+      ? (q.strength ?? 1)
+      : 0;
 
-   const K = q.down ? 0.004 : 0.000625;
+    const K = q.down ? 0.004 : 0.000625;
 
-   const C = q.down ? 0.126 : 0.05;
-
+    const C = q.down ? 0.126 : 0.05;
 
     q.pv += (
       (tgt - q.p) * K - q.pv * C
@@ -1157,7 +1229,7 @@ function frame(now) {
 
 
 // ================================
-// 10. 启动动画
+// 13. 启动动画
 // ================================
 
 requestAnimationFrame(frame);

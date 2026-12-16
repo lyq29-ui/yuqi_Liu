@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>Device Interaction</title>
+
+  <style>
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: rgb(6, 16, 26);
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #ov {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+
+      background: rgba(6, 16, 26, 0.85);
+    }
+
+    button {
+      background: transparent;
+      border: 1px solid white;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: white;
+      color: black;
+    }
+
+    #controls {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 10;
+      display: flex;
+      gap: 10px;
+    }
+
+    #devicePanel {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 10;
+    }
+
+    #sensorData {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #aaaaaa;
+    }
+
+    #instruction {
+      position: fixed;
+      bottom: 25px;
+      width: 100%;
+      text-align: center;
+      color: #aaaaaa;
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <canvas id="c"></canvas>
+
+  <div id="ov">
+
+    <h1>Device Interaction</h1>
+
+    <p>Touch and press the physical device to interact.</p>
+
+    <button id="go">Start</button>
+
+  </div>
+
+  <div id="controls">
+
+    <button onclick="location.href='sketch.html'">
+      Back
+    </button>
+
+    <button id="mute">
+      Sound on
+    </button>
+
+  </div>
+
+  <div id="devicePanel">
+
+    <button id="connectArduino">
+      Connect Arduino
+    </button>
+
+    <div id="sensorData">
+      0 | 0 | 0 | 0
+    </div>
+
+  </div>
+
+  <div id="instruction">
+    Press the physical sensors to interact with the particles.
+  </div>
+
+  <script>
+    const MODE = "device";
+  </script>
+
+  <script src="sketch.js"></script>
+
+</body>
+
+</html>
