@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="utf-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <title>Water, pressed</title>
+
+  <style>
+
+    :root {
+      --bg: #06101a;
+      --ink: #e6f0f5;
+      --dim: #8fa8b6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    #ov {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 16, 26, 0.9);
+      padding: 24px;
+    }
+
+    .intro {
+      max-width: 380px;
+      text-align: center;
+    }
+
+    h1 {
+      font-weight: 400;
+      font-size: 32px;
+      margin: 0 0 14px;
+    }
+
+    p {
+      margin: 0 0 22px;
+      line-height: 1.6;
+      color: var(--dim);
+      font-size: 17px;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .buttons a {
+      font: inherit;
+      font-size: 17px;
+      color: var(--bg);
+      background: var(--ink);
+      border: 0;
+      padding: 12px 24px;
+      border-radius: 2px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .buttons a:focus-visible {
+      outline: 2px solid #6fc9e8;
+      outline-offset: 3px;
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <div id="ov">
+
+    <div class="intro">
+
+      <h1>Water, pressed</h1>
+
+      <p>
+        A short video of the river, turned into dots.
+        Each letter and number key presses a dent into
+        the river at the spot where it sits on your keyboard.
+        You can also press the physical device to interact
+        with the water. Hold it deeper, let go, and watch
+        it slowly spring back. Soft sounds answer each move.
+        Headphones are nicer.
+      </p>
+
+      <div class="buttons">
+
+        <a href="./keyboard.html">
+          Use Keyboard
+        </a>
+
+        <a href="./device.html">
+          Use Device
+        </a>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</body>
+
+</html>
