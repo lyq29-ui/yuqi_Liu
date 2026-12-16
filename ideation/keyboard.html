@@ -4,73 +4,123 @@
 
 <head>
 
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
 
   <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1">
 
-  <title>Keyboard Interaction</title>
+  <title>Water, pressed - Keyboard</title>
 
   <style>
 
-    body {
+    :root {
+      --bg: #06101a;
+      --ink: #e6f0f5;
+      --dim: #8fa8b6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
       margin: 0;
       overflow: hidden;
-      background: rgb(6, 16, 26);
-      color: white;
-      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      user-select: none;
     }
 
     canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       display: block;
-      width: 100vw;
-      height: 100vh;
     }
+
+    /* 右上角按钮 */
+
+    .controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 30;
+    }
+
+    .controls button,
+    .controls a {
+      font: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      background: rgba(230, 240, 245, 0.08);
+      border: 0.5px solid rgba(230, 240, 245, 0.28);
+      border-radius: 6px;
+      padding: 8px 16px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    /* 底部操作提示 */
+
+    #hint {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 22px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--dim);
+      pointer-events: none;
+      z-index: 5;
+      padding: 0 20px;
+    }
+
+    /* 开始界面 */
 
     #ov {
       position: fixed;
       inset: 0;
-      z-index: 20;
-
       display: flex;
       align-items: center;
       justify-content: center;
-      flex-direction: column;
-
-      background: rgba(6, 16, 26, 0.85);
+      background: rgba(6, 16, 26, 0.9);
+      padding: 24px;
+      z-index: 20;
     }
 
-    button {
-      background: transparent;
-      border: 1px solid white;
-      color: white;
-      padding: 12px 24px;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: white;
-      color: black;
-    }
-
-    #controls {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      z-index: 10;
-      display: flex;
-      gap: 10px;
-    }
-
-    #instruction {
-      position: fixed;
-      bottom: 25px;
-      width: 100%;
+    .intro {
+      max-width: 380px;
       text-align: center;
-      color: #aaaaaa;
-      font-size: 13px;
-      pointer-events: none;
+    }
+
+    h1 {
+      font-weight: 400;
+      font-size: 32px;
+      margin: 0 0 14px;
+    }
+
+    p {
+      margin: 0 0 22px;
+      line-height: 1.6;
+      color: var(--dim);
+      font-size: 17px;
+    }
+
+    #go {
+      font: inherit;
+      font-size: 17px;
+      color: var(--bg);
+      background: var(--ink);
+      border: 0;
+      padding: 12px 30px;
+      border-radius: 2px;
+      cursor: pointer;
     }
 
   </style>
@@ -81,21 +131,13 @@
 
   <canvas id="c"></canvas>
 
-  <div id="ov">
+  <!-- 右上角按钮 -->
 
-    <h1>Keyboard Interaction</h1>
+  <div class="controls">
 
-    <p>Press and hold different keys to interact.</p>
-
-    <button id="go">Start</button>
-
-  </div>
-
-  <div id="controls">
-
-    <button type="button" onclick="window.location.href='./index.html'">
-  Back
-</button>
+    <a href="../index.html">
+      Back
+    </a>
 
     <button id="mute">
       Sound on
@@ -103,15 +145,44 @@
 
   </div>
 
-  <div id="instruction">
+  <!-- 底部提示 -->
+
+  <div id="hint">
     Press any mapped key to interact with the particles.
   </div>
+
+  <!-- 开始界面 -->
+
+  <div id="ov">
+
+    <div class="intro">
+
+      <h1>Keyboard Mode</h1>
+
+      <p>
+        Press the letter and number keys to create dents
+        in the river. Hold to press deeper, and release
+        to watch the particles slowly spring back.
+        Press Space for a larger dent.
+      </p>
+
+      <button id="go">
+        Begin
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- 设置为键盘模式 -->
 
   <script>
     const MODE = "keyboard";
   </script>
 
-  <script src="sketch.js"></script>
+  <!-- 加载原来的 JS -->
+
+  <script src="./sketch.js"></script>
 
 </body>
 
